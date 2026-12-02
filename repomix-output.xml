@@ -1,0 +1,281 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+Student-Job-Matching-System-main/
+  public/
+    app.js
+    index.html
+    style.css
+  .gitignore
+  LICENSE
+  package.json
+  README.md
+  server.js
+.repomixignore
+CONTRIBUTING.md
+CONTRIBUTORS.md
+package.json
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="Student-Job-Matching-System-main/public/app.js">
+const $=id=>document.getElementById(id);let me=null;let registering=false;let allJobs=[];
+async function api(url,method='GET',data){const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});const result=await r.json();if(!r.ok)throw Error(result.error||'Request failed');return result}
+const show=(message,error=false)=>{const el=$('notice');el.textContent=message;el.style.color=error?'#b42318':'#147d52'};
+const node=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text||'';if(cls)n.className=cls;return n};
+function button(text,fn){const b=node('button',text);b.addEventListener('click',fn);return b}
+function switchMode(value){registering=value;$('registration').hidden=!value;$('submitAuth').textContent=value?'Create Account':'Login';$('authForm').reset()}
+$('loginTab').onclick=()=>switchMode(false);$('registerTab').onclick=()=>switchMode(true);
+$('authForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const data={email:f.get('email'),password:f.get('password')};if(registering){data.name=f.get('name');data.role=f.get('role');data.skills=data.role==='student'?f.get('extra'):'';data.company=data.role==='employer'?f.get('extra'):''}try{me=await api(registering?'/api/register':'/api/login','POST',data);show('Welcome!');await render()}catch(err){show(err.message,true)}};
+$('logout').onclick=async()=>{await api('/api/logout','POST');me=null;await render()};
+$('profileForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{me=await api('/api/profile','PATCH',Object.fromEntries(f));show('Profile saved');await render()}catch(err){show(err.message,true)}};
+$('jobForm').onsubmit=async e=>{e.preventDefault();try{await api('/api/jobs','POST',Object.fromEntries(new FormData(e.target)));e.target.reset();show('Job published');await render()}catch(err){show(err.message,true)}};
+async function render(){const logged=!!me;$('auth').hidden=logged;$('dashboard').hidden=!logged;$('logout').hidden=!logged;$('identity').textContent=logged?me.name+' ('+me.role+')':'';if(!logged)return;$('greeting').textContent='Hello, '+me.name+'!';$('postPanel').hidden=me.role!=='employer';$('resumePanel').hidden=me.role!=='student';$('adminPanel').hidden=me.role!=='admin';$('profileForm').parentElement.hidden=me.role==='admin';if(me.role==='student'){$('myResume').href='/api/resume/'+me.id;}if(me.role==='admin')await loadAdmin();const p=$('profileForm');p.elements.name.value=me.name;p.elements.skills.value=me.skills||'';p.elements.company.value=me.company||'';await Promise.all([loadJobs(),loadApplications(),loadNotifications(),loadInterviews()])}
+async function loadJobs(){allJobs=await api('/api/jobs');drawJobs()}
+function drawJobs(){const query=$('jobSearch').value.toLowerCase(),type=$('jobTypeFilter').value;const jobs=allJobs.filter(j=>(!type||j.type===type)&&[j.title,j.description,j.skills,j.location].join(' ').toLowerCase().includes(query));const box=$('jobs');box.replaceChildren();if(!jobs.length)box.append(node('p','No jobs posted yet.'));for(const j of jobs){const c=node('article','','job');c.append(node('h4',j.title),node('p',(j.company||j.employer_name)+' • '+(j.location||'Location not specified'),'muted'),node('p',j.description),node('p','Required skills: '+(j.skills||'Not specified')),node('span',j.type||'Job','tag'));if(me.role==='student'){c.append(node('p','Skill match: '+j.match+'%','score'));c.append(button('Apply',async()=>{try{await api('/api/jobs/'+j.id+'/apply','POST');show('Application submitted');await loadApplications()}catch(e){show(e.message,true)}}))}else if(me.role==='admin')c.append(button('Remove Job',async()=>{if(!confirm('Remove job?'))return;await api('/api/admin/jobs/'+j.id,'DELETE');await render()}));else if(j.employer_id===me.id)c.append(button('Delete Job',async()=>{if(!confirm('Delete this job and its applications?'))return;try{await api('/api/jobs/'+j.id,'DELETE');await render()}catch(e){show(e.message,true)}}));box.append(c)}}
+async function loadApplications(){const applications=await api('/api/applications');const box=$('applications');box.replaceChildren();$('applicationHeading').textContent=me.role==='student'?'My Applications':'Received Applications';if(!applications.length)box.append(node('p','No applications yet.'));for(const a of applications){const c=node('article','','application');c.append(node('h4',a.title));if(me.role==='employer'){c.append(node('p',a.student_name+' • '+a.student_email+' • Skills: '+(a.student_skills||'None')));const link=node('a','View Resume (if uploaded)');link.href='/api/resume/'+a.student_id;link.target='_blank';c.append(link)}c.append(node('p','Status: '+a.status,'score'));if(me.role==='employer'){for(const status of ['Accepted','Rejected','Pending'])c.append(button(status,async()=>{try{await api('/api/applications/'+a.id,'PATCH',{status});await loadApplications()}catch(e){show(e.message,true)}}));c.append(button('Schedule Interview',async()=>{const scheduled_at=prompt('Interview date/time (YYYY-MM-DDTHH:MM), e.g. 2026-11-01T14:00');if(!scheduled_at)return;const details=prompt('Interview details or meeting location:')||'';try{await api('/api/interviews','POST',{application_id:a.id,scheduled_at,details});show('Interview scheduled');await loadInterviews()}catch(e){show(e.message,true)}}))}box.append(c)}}
+(async()=>{try{me=await api('/api/me');await render()}catch(e){show(e.message,true)}})();
+
+$('jobSearch').oninput=()=>drawJobs();$('jobTypeFilter').onchange=()=>drawJobs();
+$('resumeForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{const r=await fetch('/api/resume',{method:'POST',body:f});const data=await r.json();if(!r.ok)throw Error(data.error);show('Resume uploaded successfully')}catch(err){show(err.message,true)}};
+async function loadNotifications(){const list=await api('/api/notifications');const box=$('notifications');box.replaceChildren();for(const n of list)box.append(node('article',(n.read?'':'● ')+n.message+' — '+n.created_at));if(!list.length)box.append(node('p','No notifications.'))}
+$('readNotifications').onclick=async()=>{await api('/api/notifications/read','POST');await loadNotifications()};
+async function loadInterviews(){const list=await api('/api/interviews');const box=$('interviews');box.replaceChildren();for(const i of list)box.append(node('article',i.title+' — '+i.scheduled_at+' — '+i.details));if(!list.length)box.append(node('p','No interviews scheduled.'))}
+async function loadAdmin(){const data=await api('/api/admin/summary');$('adminSummary').textContent=`Students: ${data.students} | Employers: ${data.employers} | Jobs: ${data.jobs} | Applications: ${data.applications}`;const box=$('adminUsers');box.replaceChildren();for(const u of data.users)box.append(node('p',u.name+' — '+u.email+' ('+u.role+')'))}
+</file>
+
+<file path="Student-Job-Matching-System-main/public/index.html">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StudentMatch</title><link rel="stylesheet" href="style.css"></head><body><header><h1>🎓 StudentMatch</h1><nav><span id="identity"></span><button id="logout" hidden>Logout</button></nav></header><main><section id="auth"><h2>Welcome to StudentMatch</h2><p>Find student-friendly opportunities or recruit talented students.</p><div class="tabs"><button id="loginTab">Login</button><button id="registerTab">Register</button></div><form id="authForm"><div id="registration" hidden><label>Full name<input name="name" placeholder="Your full name"></label><label>Account type<select name="role"><option value="student">Student</option><option value="employer">Employer</option></select></label><label>Skills (students) or company name (employers)<input name="extra" placeholder="e.g. HTML, CSS, JavaScript"></label></div><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" minlength="8" required></label><button type="submit" id="submitAuth">Login</button></form></section><section id="dashboard" hidden><h2 id="greeting"></h2><div class="grid"><article><h3>My Profile</h3><form id="profileForm"><label>Name<input name="name" required></label><label>Skills (comma-separated)<input name="skills" placeholder="HTML, CSS, JavaScript"></label><label>Company (employers)<input name="company"></label><button>Save Profile</button></form></article><article id="postPanel" hidden><h3>Post a Job</h3><form id="jobForm"><label>Job title<input name="title" required></label><label>Description<textarea name="description" required></textarea></label><label>Required skills<input name="skills" placeholder="HTML, CSS"></label><label>Location<input name="location" placeholder="Remote / Lucena"></label><label>Job type<select name="type"><option>Part-time</option><option>Internship</option><option>Full-time</option><option>Freelance</option></select></label><button>Publish Job</button></form></article></div><section id="adminPanel" hidden><h3>Admin Dashboard</h3><div id="adminSummary"></div><div id="adminUsers"></div></section><section id="resumePanel" hidden><h3>My Resume</h3><form id="resumeForm"><input name="resume" type="file" accept="application/pdf" required><button>Upload PDF (max 2 MB)</button></form><a id="myResume" target="_blank">View my resume</a></section><h3>Available Jobs</h3><div class="filters"><input id="jobSearch" placeholder="Search title, skills or location"><select id="jobTypeFilter"><option value="">All job types</option><option>Part-time</option><option>Internship</option><option>Full-time</option><option>Freelance</option></select></div><div id="jobs" class="cards"></div><h3>Notifications</h3><div id="notifications" class="cards"></div><button id="readNotifications">Mark all read</button><h3>Interviews</h3><div id="interviews" class="cards"></div><h3 id="applicationHeading">Applications</h3><div id="applications" class="cards"></div></section><p id="notice" role="status"></p></main><script src="app.js"></script></body></html>
+</file>
+
+<file path="Student-Job-Matching-System-main/public/style.css">
+:root{font-family:system-ui,Arial,sans-serif;color:#183153;background:#f3f6fc}*{box-sizing:border-box}body{margin:0}header{background:#1649a3;color:white;padding:16px max(20px,calc((100vw - 1050px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:23px;margin:0}main{max-width:1050px;margin:35px auto;padding:0 20px}section#auth{max-width:470px;margin:60px auto;background:white;padding:30px;border-radius:16px;box-shadow:0 5px 25px #16355d12}article,.job,.application{background:white;padding:22px;border-radius:14px;box-shadow:0 4px 18px #153f7010}label{display:block;margin:12px 0;font-size:14px;font-weight:600}input,textarea,select{display:block;width:100%;padding:11px;margin-top:6px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}textarea{min-height:90px}button{background:#185abc;border:0;color:white;border-radius:8px;padding:11px 16px;cursor:pointer;margin:3px}button:hover{background:#103e86}button:disabled{background:#8b9bb2;cursor:default}.tabs{display:flex;gap:8px;margin:15px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.job h4,.application h4{margin:0 0 10px}.muted{color:#64748b}.score{color:#147d52;font-weight:700}.tag{display:inline-block;background:#e7efff;color:#1649a3;padding:5px 9px;border-radius:20px;font-size:12px;margin:3px}#notice{font-weight:600;min-height:24px}nav{display:flex;align-items:center;gap:8px}#identity{font-size:14px}@media(max-width:520px){header{padding:14px}h1{font-size:19px}main{margin:20px auto}}
+
+.filters{display:flex;gap:12px;margin:14px 0}.filters>*{flex:1}#adminPanel,#resumePanel{margin:24px 0}a{color:#185abc;display:inline-block;margin:8px 0}#notifications article,#interviews article{padding:14px} @media(max-width:600px){.filters{flex-direction:column}}
+</file>
+
+<file path="Student-Job-Matching-System-main/.gitignore">
+node_modules/
+studentmatch.db
+studentmatch.db-*
+uploads/
+.env
+*.log
+</file>
+
+<file path="Student-Job-Matching-System-main/LICENSE">
+MIT License
+
+Copyright (c) 2026 aroprince2-del
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</file>
+
+<file path="Student-Job-Matching-System-main/package.json">
+{
+  "name": "studentmatch",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^13.0.3",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "helmet": "^8.0.0",
+    "multer": "^1.4.5-lts.1"
+  }
+}
+</file>
+
+<file path="Student-Job-Matching-System-main/README.md">
+# StudentMatch — Student Job Matching System
+
+## Setup
+1. Install Node.js 20 or newer.
+2. Open this folder in VS Code terminal.
+3. Run `npm install`.
+4. Set environment variables `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` to enable an admin login (password at least 8 characters). Example (PowerShell): `$env:SESSION_SECRET="change-this-to-a-long-random-value"; $env:ADMIN_EMAIL="admin@example.com"; $env:ADMIN_PASSWORD="use-a-strong-password"`.
+5. Run `npm start`. Open http://localhost:3000.
+
+Students and employers can register through the website. Admin accounts are created only from the environment variables at server startup. Database `studentmatch.db` and private `uploads/` directory are created automatically.
+
+## Features
+- Student/employer registration and login; admin overview and job moderation
+- Student skills and skill-match percentage
+- Job posting, searching, filtering and applications
+- Employer review and application status updates
+- Student PDF resume upload (2 MB maximum), employer access for applicants only
+- In-app notifications and interview scheduling
+
+## Notes
+Classroom demo, not production-ready. Before deployment: use persistent session store, CSRF protection, rate limiting, email verification, employer approval/verification, malware scanning of uploaded PDFs, stricter validation, and HTTPS. Current employer verification is NOT implemented; employers can self-register.
+</file>
+
+<file path="Student-Job-Matching-System-main/server.js">
+const express=require('express');
+const session=require('express-session');
+const bcrypt=require('bcryptjs');
+const Database=require('better-sqlite3');
+const helmet=require('helmet');
+const path=require('path');
+const crypto=require('crypto');
+const multer=require('multer');
+const fs=require('fs');
+const app=express();const db=new Database('studentmatch.db');db.pragma('foreign_keys=ON');
+db.exec(`CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT NOT NULL,email TEXT UNIQUE NOT NULL,password TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('student','employer','admin')),skills TEXT DEFAULT '',company TEXT DEFAULT '');CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY,employer_id INTEGER NOT NULL,title TEXT NOT NULL,description TEXT NOT NULL,skills TEXT DEFAULT '',location TEXT DEFAULT '',type TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(employer_id) REFERENCES users(id));CREATE TABLE IF NOT EXISTS applications(id INTEGER PRIMARY KEY,job_id INTEGER NOT NULL,student_id INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending','Accepted','Rejected')),created_at TEXT DEFAULT CURRENT_TIMESTAMP,UNIQUE(job_id,student_id),FOREIGN KEY(job_id) REFERENCES jobs(id),FOREIGN KEY(student_id) REFERENCES users(id));`);
+db.exec(`CREATE TABLE IF NOT EXISTS notifications(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL,message TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,read INTEGER DEFAULT 0,FOREIGN KEY(user_id) REFERENCES users(id));CREATE TABLE IF NOT EXISTS interviews(id INTEGER PRIMARY KEY,application_id INTEGER NOT NULL UNIQUE,scheduled_at TEXT NOT NULL,details TEXT DEFAULT '',FOREIGN KEY(application_id) REFERENCES applications(id));`);
+// Existing databases need no migration for the new tables. Admin account is provisioned using environment variables.
+if(process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD){const email=process.env.ADMIN_EMAIL.trim().toLowerCase();if(!db.prepare('SELECT id FROM users WHERE email=?').get(email)){db.prepare('INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)').run('Administrator',email,bcrypt.hashSync(process.env.ADMIN_PASSWORD,12),'admin');}}
+const uploads=path.join(__dirname,'uploads');fs.mkdirSync(uploads,{recursive:true});
+db.exec('CREATE TABLE IF NOT EXISTS resumes(student_id INTEGER PRIMARY KEY,filename TEXT NOT NULL,original_name TEXT NOT NULL,uploaded_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(student_id) REFERENCES users(id))');
+const upload=multer({storage:multer.diskStorage({destination:uploads,filename:(req,file,cb)=>cb(null,crypto.randomUUID()+'.pdf')}),limits:{fileSize:2*1024*1024},fileFilter:(req,file,cb)=>cb(null,file.mimetype==='application/pdf' && file.originalname.toLowerCase().endsWith('.pdf'))});
+const notify=(id,message)=>db.prepare('INSERT INTO notifications(user_id,message) VALUES(?,?)').run(id,message);
+app.use(helmet({contentSecurityPolicy:false}));app.use(express.json({limit:'20kb'}));app.use(session({name:'studentmatch.sid',secret:process.env.SESSION_SECRET||crypto.randomBytes(32).toString('hex'),resave:false,saveUninitialized:false,cookie:{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',maxAge:86400000}}));app.use(express.static(path.join(__dirname,'public')));
+const wrap=fn=>(req,res)=>{try{fn(req,res)}catch(e){console.error(e);res.status(400).json({error:'Invalid request or duplicate record.'})}};
+const auth=role=>(req,res,next)=>{if(!req.session.user||role&&req.session.user.role!==role)return res.status(403).json({error:'Access denied'});next()};
+const clean=(v,max=500)=>typeof v==='string'?v.trim().slice(0,max):'';
+const userView=u=>({id:u.id,name:u.name,email:u.email,role:u.role,skills:u.skills,company:u.company});
+app.post('/api/register',wrap((req,res)=>{const {role}=req.body;const name=clean(req.body.name,100),email=clean(req.body.email,150).toLowerCase(),password=req.body.password;if(!name||!/^\S+@\S+\.\S+$/.test(email)||typeof password!=='string'||password.length<8||!['student','employer'].includes(role))return res.status(400).json({error:'Provide a name, valid email, role and password of at least 8 characters.'});const result=db.prepare('INSERT INTO users(name,email,password,role,skills,company) VALUES(?,?,?,?,?,?)').run(name,email,bcrypt.hashSync(password,12),role,clean(req.body.skills),clean(req.body.company,100));const u=db.prepare('SELECT * FROM users WHERE id=?').get(result.lastInsertRowid);req.session.user={id:u.id,role:u.role};res.json(userView(u))}));
+app.post('/api/login',wrap((req,res)=>{const u=db.prepare('SELECT * FROM users WHERE email=?').get(clean(req.body.email,150).toLowerCase());if(!u||!bcrypt.compareSync(String(req.body.password||''),u.password))return res.status(401).json({error:'Incorrect email or password'});req.session.user={id:u.id,role:u.role};res.json(userView(u))}));
+app.post('/api/logout',(req,res)=>req.session.destroy(()=>res.json({ok:true})));
+app.get('/api/me',(req,res)=>{if(!req.session.user)return res.json(null);res.json(userView(db.prepare('SELECT * FROM users WHERE id=?').get(req.session.user.id)))});
+app.patch('/api/profile',auth(),wrap((req,res)=>{const id=req.session.user.id;db.prepare('UPDATE users SET name=?,skills=?,company=? WHERE id=?').run(clean(req.body.name,100),clean(req.body.skills),clean(req.body.company,100),id);res.json(userView(db.prepare('SELECT * FROM users WHERE id=?').get(id)))}));
+const tokens=s=>new Set(String(s||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean));
+const match=(student,job)=>{const required=tokens(job.skills),owned=tokens(student.skills);if(!required.size)return 0;return Math.round([...required].filter(x=>owned.has(x)).length/required.size*100)};
+app.get('/api/jobs',auth(),wrap((req,res)=>{const jobs=db.prepare('SELECT jobs.*,users.company,users.name AS employer_name FROM jobs JOIN users ON users.id=jobs.employer_id ORDER BY jobs.id DESC').all();const u=db.prepare('SELECT * FROM users WHERE id=?').get(req.session.user.id);res.json(jobs.map(j=>({...j,match:req.session.user.role==='student'?match(u,j):null})))}));
+app.post('/api/jobs',auth('employer'),wrap((req,res)=>{const title=clean(req.body.title,120),description=clean(req.body.description,2000);if(!title||!description)return res.status(400).json({error:'Title and description required'});const r=db.prepare('INSERT INTO jobs(employer_id,title,description,skills,location,type) VALUES(?,?,?,?,?,?)').run(req.session.user.id,title,description,clean(req.body.skills),clean(req.body.location,120),clean(req.body.type,50));res.json({id:r.lastInsertRowid})}));
+app.delete('/api/jobs/:id',auth('employer'),wrap((req,res)=>{const job=db.prepare('SELECT * FROM jobs WHERE id=? AND employer_id=?').get(req.params.id,req.session.user.id);if(!job)return res.status(404).json({error:'Job not found'});db.prepare('DELETE FROM interviews WHERE application_id IN (SELECT id FROM applications WHERE job_id=?)').run(job.id);db.prepare('DELETE FROM applications WHERE job_id=?').run(job.id);db.prepare('DELETE FROM jobs WHERE id=?').run(job.id);res.json({ok:true})}));
+app.post('/api/jobs/:id/apply',auth('student'),wrap((req,res)=>{const job=db.prepare('SELECT id FROM jobs WHERE id=?').get(req.params.id);if(!job)return res.status(404).json({error:'Job not found'});db.prepare('INSERT INTO applications(job_id,student_id) VALUES(?,?)').run(job.id,req.session.user.id);notify(db.prepare('SELECT employer_id FROM jobs WHERE id=?').get(job.id).employer_id,'New application received.');res.json({ok:true})}));
+app.get('/api/applications',auth(),wrap((req,res)=>{if(req.session.user.role==='admin')return res.json([]);if(req.session.user.role==='student')return res.json(db.prepare('SELECT a.*,j.title,j.location FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.student_id=? ORDER BY a.id DESC').all(req.session.user.id));res.json(db.prepare('SELECT a.*,j.title,u.name AS student_name,u.email AS student_email,u.skills AS student_skills FROM applications a JOIN jobs j ON j.id=a.job_id JOIN users u ON u.id=a.student_id WHERE j.employer_id=? ORDER BY a.id DESC').all(req.session.user.id))}));
+app.patch('/api/applications/:id',auth('employer'),wrap((req,res)=>{const status=req.body.status;if(!['Accepted','Rejected','Pending'].includes(status))return res.status(400).json({error:'Invalid status'});const result=db.prepare('UPDATE applications SET status=? WHERE id=? AND job_id IN (SELECT id FROM jobs WHERE employer_id=?)').run(status,req.params.id,req.session.user.id);if(!result.changes)return res.status(404).json({error:'Application not found'});notify(db.prepare('SELECT student_id FROM applications WHERE id=?').get(req.params.id).student_id,'Your application status is now '+status+'.');res.json({ok:true})}));
+app.get('/api/admin/summary',auth('admin'),(req,res)=>res.json({students:db.prepare("SELECT count(*) n FROM users WHERE role='student'").get().n,employers:db.prepare("SELECT count(*) n FROM users WHERE role='employer'").get().n,jobs:db.prepare('SELECT count(*) n FROM jobs').get().n,applications:db.prepare('SELECT count(*) n FROM applications').get().n,users:db.prepare('SELECT id,name,email,role FROM users ORDER BY id DESC').all()}));
+app.delete('/api/admin/jobs/:id',auth('admin'),wrap((req,res)=>{db.prepare('DELETE FROM interviews WHERE application_id IN (SELECT id FROM applications WHERE job_id=?)').run(req.params.id);db.prepare('DELETE FROM applications WHERE job_id=?').run(req.params.id);db.prepare('DELETE FROM jobs WHERE id=?').run(req.params.id);res.json({ok:true})}));
+app.get('/api/notifications',auth(),(req,res)=>res.json(db.prepare('SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 30').all(req.session.user.id)));
+app.post('/api/notifications/read',auth(),(req,res)=>{db.prepare('UPDATE notifications SET read=1 WHERE user_id=?').run(req.session.user.id);res.json({ok:true})});
+app.post('/api/resume',auth('student'),(req,res)=>upload.single('resume')(req,res,err=>{if(err)return res.status(400).json({error:'Upload failed: PDF only, maximum 2 MB.'});if(!req.file)return res.status(400).json({error:'Choose a PDF (maximum 2 MB).'});const old=db.prepare('SELECT filename FROM resumes WHERE student_id=?').get(req.session.user.id);if(old)fs.rmSync(path.join(uploads,old.filename),{force:true});db.prepare('INSERT INTO resumes(student_id,filename,original_name) VALUES(?,?,?) ON CONFLICT(student_id) DO UPDATE SET filename=excluded.filename,original_name=excluded.original_name,uploaded_at=CURRENT_TIMESTAMP').run(req.session.user.id,req.file.filename,req.file.originalname);res.json({ok:true})}));
+app.get('/api/resume/:studentId',auth(),(req,res)=>{const id=Number(req.params.studentId);if(req.session.user.role==='student' && id!==req.session.user.id)return res.sendStatus(403);if(req.session.user.role==='employer'&&!db.prepare('SELECT 1 FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.student_id=? AND j.employer_id=?').get(id,req.session.user.id))return res.sendStatus(403);const row=db.prepare('SELECT filename FROM resumes WHERE student_id=?').get(id);if(!row)return res.sendStatus(404);res.type('pdf').sendFile(path.join(uploads,row.filename))});
+app.post('/api/interviews',auth('employer'),wrap((req,res)=>{const id=Number(req.body.application_id),scheduled=clean(req.body.scheduled_at,40),details=clean(req.body.details,500);if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(scheduled)||!Number.isFinite(Date.parse(scheduled))||Date.parse(scheduled)<=Date.now())return res.status(400).json({error:'Enter a valid future interview date/time.'});const a=db.prepare('SELECT a.student_id FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.id=? AND j.employer_id=?').get(id,req.session.user.id);if(!a)return res.sendStatus(404);db.prepare('INSERT INTO interviews(application_id,scheduled_at,details) VALUES(?,?,?) ON CONFLICT(application_id) DO UPDATE SET scheduled_at=excluded.scheduled_at,details=excluded.details').run(id,scheduled,details);notify(a.student_id,'Interview scheduled: '+scheduled+'. '+details);res.json({ok:true})}));
+app.get('/api/interviews',auth(),(req,res)=>{const role=req.session.user.role;if(role==='admin')return res.json([]);res.json(db.prepare(`SELECT i.*,j.title,a.student_id FROM interviews i JOIN applications a ON a.id=i.application_id JOIN jobs j ON j.id=a.job_id WHERE ${role==='student'?'a.student_id':'j.employer_id'}=? ORDER BY i.scheduled_at`).all(req.session.user.id))});
+app.listen(process.env.PORT||3000,()=>console.log('StudentMatch: http://localhost:'+(process.env.PORT||3000)));
+</file>
+
+<file path=".repomixignore">
+node_modules
+</file>
+
+<file path="CONTRIBUTING.md">
+# Contributors
+
+This file acknowledges the individuals who have contributed to the development and improvement of the Student Job Matching System.
+
+## Project Contributors
+
+| Name | GitHub Username | Role |
+|---|---|---|
+| Yuri123_YT | [@yuriaranilla123](https://github.com/yuriaranilla123) | Contributor |
+
+## Acknowledgements
+
+Thank you to everyone who has contributed their time, effort, and ideas to help improve this project.
+
+Contributions may include code improvements, documentation, bug fixes, suggestions, testing, and other project-related work.
+</file>
+
+<file path="CONTRIBUTORS.md">
+# Contributors
+
+This file acknowledges the individuals who have contributed to the development and improvement of the Student Job Matching System.
+
+## Project Contributors
+
+| Name | GitHub Username | Role |
+|---|---|---|
+| Yuri123_YT | [@yuriaranilla123](https://github.com/yuriaranilla123) | Contributor |
+
+## Acknowledgements
+
+Thank you to everyone who has contributed their time, effort, and ideas to help improve this project.
+
+Contributions may include code improvements, documentation, bug fixes, suggestions, testing, and other project-related work.
+</file>
+
+<file path="package.json">
+{
+  "name": "studentmatch",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^13.0.3",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "helmet": "^8.0.0",
+    "multer": "^1.4.5-lts.1"
+  }
+}
+</file>
+
+</files>

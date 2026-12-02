@@ -1,1 +1,148 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StudentMatch</title><link rel="stylesheet" href="style.css"></head><body><header><h1>🎓 StudentMatch</h1><nav><span id="identity"></span><button id="logout" hidden>Logout</button></nav></header><main><section id="auth"><h2>Welcome to StudentMatch</h2><p>Find student-friendly opportunities or recruit talented students.</p><div class="tabs"><button id="loginTab">Login</button><button id="registerTab">Register</button></div><form id="authForm"><div id="registration" hidden><label>Full name<input name="name" placeholder="Your full name"></label><label>Account type<select name="role"><option value="student">Student</option><option value="employer">Employer</option></select></label><label>Skills (students) or company name (employers)<input name="extra" placeholder="e.g. HTML, CSS, JavaScript"></label></div><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" minlength="8" required></label><button type="submit" id="submitAuth">Login</button></form></section><section id="dashboard" hidden><h2 id="greeting"></h2><div class="grid"><article><h3>My Profile</h3><form id="profileForm"><label>Name<input name="name" required></label><label>Skills (comma-separated)<input name="skills" placeholder="HTML, CSS, JavaScript"></label><label>Company (employers)<input name="company"></label><button>Save Profile</button></form></article><article id="postPanel" hidden><h3>Post a Job</h3><form id="jobForm"><label>Job title<input name="title" required></label><label>Description<textarea name="description" required></textarea></label><label>Required skills<input name="skills" placeholder="HTML, CSS"></label><label>Location<input name="location" placeholder="Remote / Lucena"></label><label>Job type<select name="type"><option>Part-time</option><option>Internship</option><option>Full-time</option><option>Freelance</option></select></label><button>Publish Job</button></form></article></div><section id="adminPanel" hidden><h3>Admin Dashboard</h3><div id="adminSummary"></div><div id="adminUsers"></div></section><section id="resumePanel" hidden><h3>My Resume</h3><form id="resumeForm"><input name="resume" type="file" accept="application/pdf" required><button>Upload PDF (max 2 MB)</button></form><a id="myResume" target="_blank">View my resume</a></section><h3>Available Jobs</h3><div class="filters"><input id="jobSearch" placeholder="Search title, skills or location"><select id="jobTypeFilter"><option value="">All job types</option><option>Part-time</option><option>Internship</option><option>Full-time</option><option>Freelance</option></select></div><div id="jobs" class="cards"></div><h3>Notifications</h3><div id="notifications" class="cards"></div><button id="readNotifications">Mark all read</button><h3>Interviews</h3><div id="interviews" class="cards"></div><h3 id="applicationHeading">Applications</h3><div id="applications" class="cards"></div></section><p id="notice" role="status"></p></main><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#1649a3">
+    <meta name="description" content="Find student-friendly opportunities or recruit talented students with StudentMatch.">
+    <title>StudentMatch</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <h1>🎓 StudentMatch</h1>
+      <nav>
+        <span id="identity"></span>
+        <button id="logout" type="button" hidden>Logout</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="auth">
+        <h2>Welcome to StudentMatch</h2>
+        <p>Find student-friendly opportunities or recruit talented students.</p>
+        <div class="tabs">
+          <button id="loginTab" type="button">Login</button>
+          <button id="registerTab" type="button">Register</button>
+        </div>
+
+        <form id="authForm">
+          <div id="registration" hidden>
+            <label for="registerName">Full name</label>
+            <input id="registerName" name="name" placeholder="Your full name" maxlength="100" autocomplete="name">
+
+            <label for="registerRole">Account type</label>
+            <select id="registerRole" name="role">
+              <option value="student">Student</option>
+              <option value="employer">Employer</option>
+            </select>
+
+            <label for="registerExtra">Skills (students) or company name (employers)</label>
+            <input id="registerExtra" name="extra" placeholder="e.g. HTML, CSS, JavaScript" maxlength="500">
+          </div>
+
+          <label for="authEmail">Email</label>
+          <input id="authEmail" name="email" type="email" required maxlength="150" autocomplete="email">
+
+          <label for="authPassword">Password</label>
+          <input id="authPassword" name="password" type="password" minlength="8" maxlength="200" required autocomplete="current-password">
+
+          <button type="submit" id="submitAuth">Login</button>
+        </form>
+      </section>
+
+      <section id="dashboard" hidden>
+        <h2 id="greeting"></h2>
+
+        <div class="grid">
+          <article>
+            <h3>My Profile</h3>
+            <form id="profileForm">
+              <label for="profileName">Name</label>
+              <input id="profileName" name="name" required maxlength="100">
+
+              <label for="profileSkills">Skills (comma-separated)</label>
+              <input id="profileSkills" name="skills" placeholder="HTML, CSS, JavaScript" maxlength="500">
+
+              <label for="profileCompany">Company (employers)</label>
+              <input id="profileCompany" name="company" maxlength="100">
+
+              <button type="submit">Save Profile</button>
+            </form>
+          </article>
+
+          <article id="postPanel" hidden>
+            <h3>Post a Job</h3>
+            <form id="jobForm">
+              <label for="jobTitle">Job title</label>
+              <input id="jobTitle" name="title" required maxlength="120">
+
+              <label for="jobDescription">Description</label>
+              <textarea id="jobDescription" name="description" required maxlength="2000"></textarea>
+
+              <label for="jobSkills">Required skills</label>
+              <input id="jobSkills" name="skills" placeholder="HTML, CSS" maxlength="500">
+
+              <label for="jobLocation">Location</label>
+              <input id="jobLocation" name="location" placeholder="Remote / Lucena" maxlength="120">
+
+              <label for="jobType">Job type</label>
+              <select id="jobType" name="type">
+                <option>Part-time</option>
+                <option>Internship</option>
+                <option>Full-time</option>
+                <option>Freelance</option>
+              </select>
+
+              <button type="submit">Publish Job</button>
+            </form>
+          </article>
+        </div>
+
+        <section id="adminPanel" hidden>
+          <h3>Admin Dashboard</h3>
+          <div id="adminSummary"></div>
+          <div id="adminUsers"></div>
+        </section>
+
+        <section id="resumePanel" hidden>
+          <h3>My Resume</h3>
+          <form id="resumeForm">
+            <label for="resumeFile">Resume PDF (maximum 2 MB)</label>
+            <input id="resumeFile" name="resume" type="file" accept="application/pdf,.pdf" required>
+            <button type="submit">Upload PDF</button>
+          </form>
+          <a id="myResume" target="_blank" rel="noopener noreferrer">View my resume</a>
+        </section>
+
+        <h3>Available Jobs</h3>
+        <div class="filters">
+          <label class="visually-hidden" for="jobSearch">Search jobs</label>
+          <input id="jobSearch" placeholder="Search title, skills or location">
+          <label class="visually-hidden" for="jobTypeFilter">Filter by job type</label>
+          <select id="jobTypeFilter">
+            <option value="">All job types</option>
+            <option>Part-time</option>
+            <option>Internship</option>
+            <option>Full-time</option>
+            <option>Freelance</option>
+          </select>
+        </div>
+        <div id="jobs" class="cards"></div>
+
+        <h3>Notifications</h3>
+        <div id="notifications" class="cards"></div>
+        <button id="readNotifications" type="button">Mark all read</button>
+
+        <h3>Interviews</h3>
+        <div id="interviews" class="cards"></div>
+
+        <h3 id="applicationHeading">Applications</h3>
+        <div id="applications" class="cards"></div>
+      </section>
+
+      <p id="notice" role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

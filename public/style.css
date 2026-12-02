@@ -1,3 +1,107 @@
-:root{font-family:system-ui,Arial,sans-serif;color:#183153;background:#f3f6fc}*{box-sizing:border-box}body{margin:0}header{background:#1649a3;color:white;padding:16px max(20px,calc((100vw - 1050px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:23px;margin:0}main{max-width:1050px;margin:35px auto;padding:0 20px}section#auth{max-width:470px;margin:60px auto;background:white;padding:30px;border-radius:16px;box-shadow:0 5px 25px #16355d12}article,.job,.application{background:white;padding:22px;border-radius:14px;box-shadow:0 4px 18px #153f7010}label{display:block;margin:12px 0;font-size:14px;font-weight:600}input,textarea,select{display:block;width:100%;padding:11px;margin-top:6px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}textarea{min-height:90px}button{background:#185abc;border:0;color:white;border-radius:8px;padding:11px 16px;cursor:pointer;margin:3px}button:hover{background:#103e86}button:disabled{background:#8b9bb2;cursor:default}.tabs{display:flex;gap:8px;margin:15px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.job h4,.application h4{margin:0 0 10px}.muted{color:#64748b}.score{color:#147d52;font-weight:700}.tag{display:inline-block;background:#e7efff;color:#1649a3;padding:5px 9px;border-radius:20px;font-size:12px;margin:3px}#notice{font-weight:600;min-height:24px}nav{display:flex;align-items:center;gap:8px}#identity{font-size:14px}@media(max-width:520px){header{padding:14px}h1{font-size:19px}main{margin:20px auto}}
+:root {
+  font-family: system-ui, Arial, sans-serif;
+  color: #183153;
+  background: #f3f6fc;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
 
-.filters{display:flex;gap:12px;margin:14px 0}.filters>*{flex:1}#adminPanel,#resumePanel{margin:24px 0}a{color:#185abc;display:inline-block;margin:8px 0}#notifications article,#interviews article{padding:14px} @media(max-width:600px){.filters{flex-direction:column}}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px max(20px, calc((100vw - 1050px) / 2));
+  color: #fff;
+  background: #1649a3;
+}
+h1 { margin: 0; font-size: 23px; }
+main { max-width: 1050px; margin: 35px auto; padding: 0 20px; }
+section#auth {
+  max-width: 470px;
+  margin: 60px auto;
+  padding: 30px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 5px 25px #16355d12;
+}
+article, .job, .application {
+  padding: 22px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 4px 18px #153f7010;
+}
+label { display: block; margin: 12px 0; font-size: 14px; font-weight: 600; }
+input, textarea, select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+}
+textarea { min-height: 90px; resize: vertical; }
+button {
+  margin: 3px;
+  padding: 11px 16px;
+  color: #fff;
+  background: #185abc;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+button:hover { background: #103e86; }
+button:disabled { background: #8b9bb2; cursor: wait; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+.tabs { display: flex; gap: 8px; margin: 15px 0; }
+.grid, .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+.grid { gap: 20px; }
+.job h4, .application h4 { margin: 0 0 10px; }
+.muted { color: #64748b; }
+.score { color: #147d52; font-weight: 700; }
+.tag {
+  display: inline-block;
+  margin: 3px;
+  padding: 5px 9px;
+  color: #1649a3;
+  background: #e7efff;
+  border-radius: 20px;
+  font-size: 12px;
+}
+#notice { min-height: 24px; font-weight: 600; }
+nav { display: flex; align-items: center; gap: 8px; }
+#identity { font-size: 14px; }
+.filters { display: flex; gap: 12px; margin: 14px 0; }
+.filters > * { flex: 1; }
+#adminPanel, #resumePanel { margin: 24px 0; }
+a { display: inline-block; margin: 8px 0; color: #185abc; }
+#notifications article, #interviews article { padding: 14px; }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+[hidden] { display: none !important; }
+
+@media (max-width: 600px) {
+  header { padding: 14px; }
+  h1 { font-size: 19px; }
+  main { margin: 20px auto; }
+  .filters { flex-direction: column; }
+}

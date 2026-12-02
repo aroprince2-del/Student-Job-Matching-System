@@ -1,9 +1,14 @@
 {
   "name": "studentmatch",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
+  "description": "A classroom student and employer job matching application.",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/app.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -11,6 +16,6 @@
     "express": "^4.21.2",
     "express-session": "^1.18.1",
     "helmet": "^8.0.0",
-    "multer": "^1.4.5-lts.1"
+    "multer": "^2.5.0"
   }
 }

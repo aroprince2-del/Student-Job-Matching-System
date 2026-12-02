@@ -1,23 +1,397 @@
-const $=id=>document.getElementById(id);let me=null;let registering=false;let allJobs=[];
-async function api(url,method='GET',data){const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});const result=await r.json();if(!r.ok)throw Error(result.error||'Request failed');return result}
-const show=(message,error=false)=>{const el=$('notice');el.textContent=message;el.style.color=error?'#b42318':'#147d52'};
-const node=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text||'';if(cls)n.className=cls;return n};
-function button(text,fn){const b=node('button',text);b.addEventListener('click',fn);return b}
-function switchMode(value){registering=value;$('registration').hidden=!value;$('submitAuth').textContent=value?'Create Account':'Login';$('authForm').reset()}
-$('loginTab').onclick=()=>switchMode(false);$('registerTab').onclick=()=>switchMode(true);
-$('authForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const data={email:f.get('email'),password:f.get('password')};if(registering){data.name=f.get('name');data.role=f.get('role');data.skills=data.role==='student'?f.get('extra'):'';data.company=data.role==='employer'?f.get('extra'):''}try{me=await api(registering?'/api/register':'/api/login','POST',data);show('Welcome!');await render()}catch(err){show(err.message,true)}};
-$('logout').onclick=async()=>{await api('/api/logout','POST');me=null;await render()};
-$('profileForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{me=await api('/api/profile','PATCH',Object.fromEntries(f));show('Profile saved');await render()}catch(err){show(err.message,true)}};
-$('jobForm').onsubmit=async e=>{e.preventDefault();try{await api('/api/jobs','POST',Object.fromEntries(new FormData(e.target)));e.target.reset();show('Job published');await render()}catch(err){show(err.message,true)}};
-async function render(){const logged=!!me;$('auth').hidden=logged;$('dashboard').hidden=!logged;$('logout').hidden=!logged;$('identity').textContent=logged?me.name+' ('+me.role+')':'';if(!logged)return;$('greeting').textContent='Hello, '+me.name+'!';$('postPanel').hidden=me.role!=='employer';$('resumePanel').hidden=me.role!=='student';$('adminPanel').hidden=me.role!=='admin';$('profileForm').parentElement.hidden=me.role==='admin';if(me.role==='student'){$('myResume').href='/api/resume/'+me.id;}if(me.role==='admin')await loadAdmin();const p=$('profileForm');p.elements.name.value=me.name;p.elements.skills.value=me.skills||'';p.elements.company.value=me.company||'';await Promise.all([loadJobs(),loadApplications(),loadNotifications(),loadInterviews()])}
-async function loadJobs(){allJobs=await api('/api/jobs');drawJobs()}
-function drawJobs(){const query=$('jobSearch').value.toLowerCase(),type=$('jobTypeFilter').value;const jobs=allJobs.filter(j=>(!type||j.type===type)&&[j.title,j.description,j.skills,j.location].join(' ').toLowerCase().includes(query));const box=$('jobs');box.replaceChildren();if(!jobs.length)box.append(node('p','No jobs posted yet.'));for(const j of jobs){const c=node('article','','job');c.append(node('h4',j.title),node('p',(j.company||j.employer_name)+' • '+(j.location||'Location not specified'),'muted'),node('p',j.description),node('p','Required skills: '+(j.skills||'Not specified')),node('span',j.type||'Job','tag'));if(me.role==='student'){c.append(node('p','Skill match: '+j.match+'%','score'));c.append(button('Apply',async()=>{try{await api('/api/jobs/'+j.id+'/apply','POST');show('Application submitted');await loadApplications()}catch(e){show(e.message,true)}}))}else if(me.role==='admin')c.append(button('Remove Job',async()=>{if(!confirm('Remove job?'))return;await api('/api/admin/jobs/'+j.id,'DELETE');await render()}));else if(j.employer_id===me.id)c.append(button('Delete Job',async()=>{if(!confirm('Delete this job and its applications?'))return;try{await api('/api/jobs/'+j.id,'DELETE');await render()}catch(e){show(e.message,true)}}));box.append(c)}}
-async function loadApplications(){const applications=await api('/api/applications');const box=$('applications');box.replaceChildren();$('applicationHeading').textContent=me.role==='student'?'My Applications':'Received Applications';if(!applications.length)box.append(node('p','No applications yet.'));for(const a of applications){const c=node('article','','application');c.append(node('h4',a.title));if(me.role==='employer'){c.append(node('p',a.student_name+' • '+a.student_email+' • Skills: '+(a.student_skills||'None')));const link=node('a','View Resume (if uploaded)');link.href='/api/resume/'+a.student_id;link.target='_blank';c.append(link)}c.append(node('p','Status: '+a.status,'score'));if(me.role==='employer'){for(const status of ['Accepted','Rejected','Pending'])c.append(button(status,async()=>{try{await api('/api/applications/'+a.id,'PATCH',{status});await loadApplications()}catch(e){show(e.message,true)}}));c.append(button('Schedule Interview',async()=>{const scheduled_at=prompt('Interview date/time (YYYY-MM-DDTHH:MM), e.g. 2026-11-01T14:00');if(!scheduled_at)return;const details=prompt('Interview details or meeting location:')||'';try{await api('/api/interviews','POST',{application_id:a.id,scheduled_at,details});show('Interview scheduled');await loadInterviews()}catch(e){show(e.message,true)}}))}box.append(c)}}
-(async()=>{try{me=await api('/api/me');await render()}catch(e){show(e.message,true)}})();
+"use strict";
 
-$('jobSearch').oninput=()=>drawJobs();$('jobTypeFilter').onchange=()=>drawJobs();
-$('resumeForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{const r=await fetch('/api/resume',{method:'POST',body:f});const data=await r.json();if(!r.ok)throw Error(data.error);show('Resume uploaded successfully')}catch(err){show(err.message,true)}};
-async function loadNotifications(){const list=await api('/api/notifications');const box=$('notifications');box.replaceChildren();for(const n of list)box.append(node('article',(n.read?'':'● ')+n.message+' — '+n.created_at));if(!list.length)box.append(node('p','No notifications.'))}
-$('readNotifications').onclick=async()=>{await api('/api/notifications/read','POST');await loadNotifications()};
-async function loadInterviews(){const list=await api('/api/interviews');const box=$('interviews');box.replaceChildren();for(const i of list)box.append(node('article',i.title+' — '+i.scheduled_at+' — '+i.details));if(!list.length)box.append(node('p','No interviews scheduled.'))}
-async function loadAdmin(){const data=await api('/api/admin/summary');$('adminSummary').textContent=`Students: ${data.students} | Employers: ${data.employers} | Jobs: ${data.jobs} | Applications: ${data.applications}`;const box=$('adminUsers');box.replaceChildren();for(const u of data.users)box.append(node('p',u.name+' — '+u.email+' ('+u.role+')'))}
+const $ = (id) => document.getElementById(id);
+
+let currentUser = null;
+let isRegistering = false;
+let allJobs = [];
+
+async function api(url, method = "GET", data) {
+  const options = {
+    method,
+    headers: {},
+    credentials: "same-origin",
+  };
+
+  if (data !== undefined) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(data);
+  }
+
+  const response = await fetch(url, options);
+  const contentType = response.headers.get("content-type") || "";
+  const result = contentType.includes("application/json")
+    ? await response.json()
+    : null;
+
+  if (!response.ok) {
+    throw new Error(result?.error || `Request failed (${response.status}).`);
+  }
+
+  return result;
+}
+
+function show(message, isError = false) {
+  const notice = $("notice");
+  notice.textContent = message;
+  notice.style.color = isError ? "#b42318" : "#147d52";
+}
+
+function createNode(tag, text = "", className = "") {
+  const element = document.createElement(tag);
+  element.textContent = text ?? "";
+  if (className) element.className = className;
+  return element;
+}
+
+function createButton(label, onClick) {
+  const element = createNode("button", label);
+  element.type = "button";
+  element.addEventListener("click", onClick);
+  return element;
+}
+
+function setBusy(form, busy) {
+  const submit = form.querySelector('button[type="submit"], button:not([type])');
+  if (submit) submit.disabled = busy;
+}
+
+function switchMode(registering) {
+  isRegistering = registering;
+  $("registration").hidden = !registering;
+  $("registerName").required = registering;
+  $("submitAuth").textContent = registering ? "Create Account" : "Login";
+  $("authForm").reset();
+  show("");
+}
+
+$("loginTab").addEventListener("click", () => switchMode(false));
+$("registerTab").addEventListener("click", () => switchMode(true));
+
+$("authForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const fields = new FormData(form);
+  const payload = {
+    email: fields.get("email"),
+    password: fields.get("password"),
+  };
+
+  if (isRegistering) {
+    payload.name = fields.get("name");
+    payload.role = fields.get("role");
+    payload.skills = payload.role === "student" ? fields.get("extra") : "";
+    payload.company = payload.role === "employer" ? fields.get("extra") : "";
+  }
+
+  setBusy(form, true);
+  try {
+    currentUser = await api(isRegistering ? "/api/register" : "/api/login", "POST", payload);
+    show(isRegistering ? "Account created successfully." : "Welcome back!");
+    await render();
+  } catch (error) {
+    show(error.message, true);
+  } finally {
+    setBusy(form, false);
+  }
+});
+
+$("logout").addEventListener("click", async () => {
+  try {
+    await api("/api/logout", "POST");
+    currentUser = null;
+    allJobs = [];
+    show("You have been logged out.");
+    await render();
+  } catch (error) {
+    show(error.message, true);
+  }
+});
+
+$("profileForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  try {
+    currentUser = await api("/api/profile", "PATCH", Object.fromEntries(new FormData(form)));
+    show("Profile saved.");
+    await render();
+  } catch (error) {
+    show(error.message, true);
+  }
+});
+
+$("jobForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  try {
+    await api("/api/jobs", "POST", Object.fromEntries(new FormData(form)));
+    form.reset();
+    show("Job published.");
+    await Promise.all([loadJobs(), loadApplications()]);
+  } catch (error) {
+    show(error.message, true);
+  }
+});
+
+$("resumeForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submit = form.querySelector("button");
+  const data = new FormData(form);
+
+  submit.disabled = true;
+  try {
+    const response = await fetch("/api/resume", {
+      method: "POST",
+      body: data,
+      credentials: "same-origin",
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Resume upload failed.");
+    show("Resume uploaded successfully.");
+    form.reset();
+  } catch (error) {
+    show(error.message, true);
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+$("jobSearch").addEventListener("input", drawJobs);
+$("jobTypeFilter").addEventListener("change", drawJobs);
+
+$("readNotifications").addEventListener("click", async () => {
+  try {
+    await api("/api/notifications/read", "POST");
+    await loadNotifications();
+    show("Notifications marked as read.");
+  } catch (error) {
+    show(error.message, true);
+  }
+});
+
+async function render() {
+  const loggedIn = Boolean(currentUser);
+  $("auth").hidden = loggedIn;
+  $("dashboard").hidden = !loggedIn;
+  $("logout").hidden = !loggedIn;
+  $("identity").textContent = loggedIn
+    ? `${currentUser.name} (${currentUser.role})`
+    : "";
+
+  if (!loggedIn) return;
+
+  $("greeting").textContent = `Hello, ${currentUser.name}!`;
+  $("postPanel").hidden = currentUser.role !== "employer";
+  $("resumePanel").hidden = currentUser.role !== "student";
+  $("adminPanel").hidden = currentUser.role !== "admin";
+  $("profileForm").parentElement.hidden = currentUser.role === "admin";
+
+  if (currentUser.role === "student") {
+    $("myResume").href = `/api/resume/${encodeURIComponent(currentUser.id)}`;
+  }
+
+  const profile = $("profileForm");
+  profile.elements.name.value = currentUser.name || "";
+  profile.elements.skills.value = currentUser.skills || "";
+  profile.elements.company.value = currentUser.company || "";
+
+  const tasks = [loadJobs(), loadApplications(), loadNotifications(), loadInterviews()];
+  if (currentUser.role === "admin") tasks.push(loadAdmin());
+
+  try {
+    await Promise.all(tasks);
+  } catch (error) {
+    show(error.message, true);
+  }
+}
+
+async function loadJobs() {
+  allJobs = await api("/api/jobs");
+  drawJobs();
+}
+
+function drawJobs() {
+  const query = $("jobSearch").value.trim().toLowerCase();
+  const type = $("jobTypeFilter").value;
+  const jobs = allJobs.filter((job) => {
+    const searchable = [job.title, job.description, job.skills, job.location, job.company, job.employer_name]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return (!type || job.type === type) && searchable.includes(query);
+  });
+
+  const container = $("jobs");
+  container.replaceChildren();
+
+  if (!jobs.length) {
+    container.append(createNode("p", allJobs.length ? "No jobs match your search." : "No jobs posted yet."));
+    return;
+  }
+
+  for (const job of jobs) {
+    const card = createNode("article", "", "job");
+    card.append(
+      createNode("h4", job.title),
+      createNode("p", `${job.company || job.employer_name || "Employer"} • ${job.location || "Location not specified"}`, "muted"),
+      createNode("p", job.description),
+      createNode("p", `Required skills: ${job.skills || "Not specified"}`),
+      createNode("span", job.type || "Job", "tag"),
+    );
+
+    if (currentUser.role === "student") {
+      card.append(createNode("p", `Skill match: ${job.match ?? 0}%`, "score"));
+      const apply = createButton("Apply", async () => {
+        apply.disabled = true;
+        try {
+          await api(`/api/jobs/${encodeURIComponent(job.id)}/apply`, "POST");
+          show("Application submitted.");
+          await loadApplications();
+        } catch (error) {
+          show(error.message, true);
+        } finally {
+          apply.disabled = false;
+        }
+      });
+      card.append(apply);
+    } else if (currentUser.role === "admin") {
+      card.append(createButton("Remove Job", async () => {
+        if (!confirm("Remove this job and its applications?")) return;
+        try {
+          await api(`/api/admin/jobs/${encodeURIComponent(job.id)}`, "DELETE");
+          show("Job removed.");
+          await render();
+        } catch (error) {
+          show(error.message, true);
+        }
+      }));
+    } else if (Number(job.employer_id) === Number(currentUser.id)) {
+      card.append(createButton("Delete Job", async () => {
+        if (!confirm("Delete this job and its applications?")) return;
+        try {
+          await api(`/api/jobs/${encodeURIComponent(job.id)}`, "DELETE");
+          show("Job deleted.");
+          await render();
+        } catch (error) {
+          show(error.message, true);
+        }
+      }));
+    }
+
+    container.append(card);
+  }
+}
+
+async function loadApplications() {
+  const applications = await api("/api/applications");
+  const container = $("applications");
+  container.replaceChildren();
+  $("applicationHeading").textContent = currentUser.role === "student"
+    ? "My Applications"
+    : "Received Applications";
+
+  if (!applications.length) {
+    container.append(createNode("p", "No applications yet."));
+    return;
+  }
+
+  for (const application of applications) {
+    const card = createNode("article", "", "application");
+    card.append(createNode("h4", application.title));
+
+    if (currentUser.role === "employer") {
+      card.append(createNode("p", `${application.student_name} • ${application.student_email} • Skills: ${application.student_skills || "None"}`));
+      const resumeLink = createNode("a", "View Resume (if uploaded)");
+      resumeLink.href = `/api/resume/${encodeURIComponent(application.student_id)}`;
+      resumeLink.target = "_blank";
+      resumeLink.rel = "noopener noreferrer";
+      card.append(resumeLink);
+    }
+
+    card.append(createNode("p", `Status: ${application.status}`, "score"));
+
+    if (currentUser.role === "employer") {
+      for (const status of ["Accepted", "Rejected", "Pending"]) {
+        card.append(createButton(status, async () => {
+          try {
+            await api(`/api/applications/${encodeURIComponent(application.id)}`, "PATCH", { status });
+            show(`Application marked ${status.toLowerCase()}.`);
+            await loadApplications();
+          } catch (error) {
+            show(error.message, true);
+          }
+        }));
+      }
+
+      card.append(createButton("Schedule Interview", async () => {
+        const scheduledAt = prompt("Interview date/time (YYYY-MM-DDTHH:MM), e.g. 2026-12-10T14:00");
+        if (!scheduledAt) return;
+        const details = prompt("Interview details or meeting location:") || "";
+        try {
+          await api("/api/interviews", "POST", {
+            application_id: application.id,
+            scheduled_at: scheduledAt,
+            details,
+          });
+          show("Interview scheduled.");
+          await loadInterviews();
+        } catch (error) {
+          show(error.message, true);
+        }
+      }));
+    }
+
+    container.append(card);
+  }
+}
+
+async function loadNotifications() {
+  const notifications = await api("/api/notifications");
+  const container = $("notifications");
+  container.replaceChildren();
+
+  for (const notification of notifications) {
+    const date = notification.created_at
+      ? new Date(`${notification.created_at.replace(" ", "T")}Z`).toLocaleString()
+      : "";
+    container.append(createNode("article", `${notification.read ? "" : "● "}${notification.message}${date ? ` — ${date}` : ""}`));
+  }
+
+  if (!notifications.length) container.append(createNode("p", "No notifications."));
+}
+
+async function loadInterviews() {
+  const interviews = await api("/api/interviews");
+  const container = $("interviews");
+  container.replaceChildren();
+
+  for (const interview of interviews) {
+    const date = new Date(interview.scheduled_at).toLocaleString();
+    container.append(createNode("article", `${interview.title} — ${date} — ${interview.details || "No additional details"}`));
+  }
+
+  if (!interviews.length) container.append(createNode("p", "No interviews scheduled."));
+}
+
+async function loadAdmin() {
+  const data = await api("/api/admin/summary");
+  $("adminSummary").textContent = `Students: ${data.students} | Employers: ${data.employers} | Jobs: ${data.jobs} | Applications: ${data.applications}`;
+  const container = $("adminUsers");
+  container.replaceChildren();
+
+  for (const user of data.users) {
+    container.append(createNode("p", `${user.name} — ${user.email} (${user.role})`));
+  }
+}
+
+(async function initialize() {
+  try {
+    currentUser = await api("/api/me");
+    await render();
+  } catch (error) {
+    currentUser = null;
+    await render();
+    show(error.message, true);
+  }
+})();
