@@ -133,42 +133,10 @@ $("jobForm").addEventListener("submit", async (event) => {
   }
 });
 
-$("resumeForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const submit = form.querySelector("button");
-  const data = new FormData(form);
-
-  submit.disabled = true;
-  try {
-    const response = await fetch("/api/resume", {
-      method: "POST",
-      body: data,
-      credentials: "same-origin",
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Resume upload failed.");
-    show("Resume uploaded successfully.");
-    form.reset();
-  } catch (error) {
-    show(error.message, true);
-  } finally {
-    submit.disabled = false;
-  }
-});
 
 $("jobSearch").addEventListener("input", drawJobs);
 $("jobTypeFilter").addEventListener("change", drawJobs);
 
-$("readNotifications").addEventListener("click", async () => {
-  try {
-    await api("/api/notifications/read", "POST");
-    await loadNotifications();
-    show("Notifications marked as read.");
-  } catch (error) {
-    show(error.message, true);
-  }
-});
 
 async function render() {
   const loggedIn = Boolean(currentUser);
@@ -183,21 +151,13 @@ async function render() {
 
   $("greeting").textContent = `Hello, ${currentUser.name}!`;
   $("postPanel").hidden = currentUser.role !== "employer";
-  $("resumePanel").hidden = currentUser.role !== "student";
-  $("adminPanel").hidden = currentUser.role !== "admin";
-  $("profileForm").parentElement.hidden = currentUser.role === "admin";
-
-  if (currentUser.role === "student") {
-    $("myResume").href = `/api/resume/${encodeURIComponent(currentUser.id)}`;
-  }
 
   const profile = $("profileForm");
   profile.elements.name.value = currentUser.name || "";
   profile.elements.skills.value = currentUser.skills || "";
   profile.elements.company.value = currentUser.company || "";
 
-  const tasks = [loadJobs(), loadApplications(), loadNotifications(), loadInterviews()];
-  if (currentUser.role === "admin") tasks.push(loadAdmin());
+  const tasks = [loadJobs(), loadApplications()];
 
   try {
     await Promise.all(tasks);
@@ -255,17 +215,6 @@ function drawJobs() {
         }
       });
       card.append(apply);
-    } else if (currentUser.role === "admin") {
-      card.append(createButton("Remove Job", async () => {
-        if (!confirm("Remove this job and its applications?")) return;
-        try {
-          await api(`/api/admin/jobs/${encodeURIComponent(job.id)}`, "DELETE");
-          show("Job removed.");
-          await render();
-        } catch (error) {
-          show(error.message, true);
-        }
-      }));
     } else if (Number(job.employer_id) === Number(currentUser.id)) {
       card.append(createButton("Delete Job", async () => {
         if (!confirm("Delete this job and its applications?")) return;
@@ -302,11 +251,6 @@ async function loadApplications() {
 
     if (currentUser.role === "employer") {
       card.append(createNode("p", `${application.student_name} • ${application.student_email} • Skills: ${application.student_skills || "None"}`));
-      const resumeLink = createNode("a", "View Resume (if uploaded)");
-      resumeLink.href = `/api/resume/${encodeURIComponent(application.student_id)}`;
-      resumeLink.target = "_blank";
-      resumeLink.rel = "noopener noreferrer";
-      card.append(resumeLink);
     }
 
     card.append(createNode("p", `Status: ${application.status}`, "score"));
@@ -324,66 +268,12 @@ async function loadApplications() {
         }));
       }
 
-      card.append(createButton("Schedule Interview", async () => {
-        const scheduledAt = prompt("Interview date/time (YYYY-MM-DDTHH:MM), e.g. 2026-12-10T14:00");
-        if (!scheduledAt) return;
-        const details = prompt("Interview details or meeting location:") || "";
-        try {
-          await api("/api/interviews", "POST", {
-            application_id: application.id,
-            scheduled_at: scheduledAt,
-            details,
-          });
-          show("Interview scheduled.");
-          await loadInterviews();
-        } catch (error) {
-          show(error.message, true);
-        }
-      }));
     }
 
     container.append(card);
   }
 }
 
-async function loadNotifications() {
-  const notifications = await api("/api/notifications");
-  const container = $("notifications");
-  container.replaceChildren();
-
-  for (const notification of notifications) {
-    const date = notification.created_at
-      ? new Date(`${notification.created_at.replace(" ", "T")}Z`).toLocaleString()
-      : "";
-    container.append(createNode("article", `${notification.read ? "" : "● "}${notification.message}${date ? ` — ${date}` : ""}`));
-  }
-
-  if (!notifications.length) container.append(createNode("p", "No notifications."));
-}
-
-async function loadInterviews() {
-  const interviews = await api("/api/interviews");
-  const container = $("interviews");
-  container.replaceChildren();
-
-  for (const interview of interviews) {
-    const date = new Date(interview.scheduled_at).toLocaleString();
-    container.append(createNode("article", `${interview.title} — ${date} — ${interview.details || "No additional details"}`));
-  }
-
-  if (!interviews.length) container.append(createNode("p", "No interviews scheduled."));
-}
-
-async function loadAdmin() {
-  const data = await api("/api/admin/summary");
-  $("adminSummary").textContent = `Students: ${data.students} | Employers: ${data.employers} | Jobs: ${data.jobs} | Applications: ${data.applications}`;
-  const container = $("adminUsers");
-  container.replaceChildren();
-
-  for (const user of data.users) {
-    container.append(createNode("p", `${user.name} — ${user.email} (${user.role})`));
-  }
-}
 
 (async function initialize() {
   try {

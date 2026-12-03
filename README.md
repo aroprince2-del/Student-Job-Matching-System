@@ -1,61 +1,71 @@
-# StudentMatch — Student Job Matching System
+# StudentMatch — Cloudflare Workers + D1 edition
 
-StudentMatch is a small classroom demonstration app for students looking for opportunities and employers posting student-friendly jobs. It uses Node.js, Express, SQLite, and plain HTML/CSS/JavaScript.
-
-## Requirements
-
-- Node.js 20 or newer
-- npm
-
-## Setup
-
-1. Open the project folder in a terminal.
-2. Install dependencies:
-
-   ```powershell
-   npm install
-   ```
-
-3. (Optional) Configure an administrator account before the first launch. PowerShell example:
-
-   ```powershell
-   $env:SESSION_SECRET = "replace-with-a-long-random-secret"
-   $env:ADMIN_EMAIL = "admin@example.com"
-   $env:ADMIN_PASSWORD = "use-a-strong-password"
-   ```
-
-   The admin account is created only if that email does not already exist. Set `SESSION_SECRET` to a long, random value for deployments. The app refuses to start in production mode without it.
-
-4. Start the server:
-
-   ```powershell
-   npm start
-   ```
-
-5. Open <http://localhost:3000>.
-
-The SQLite database (`studentmatch.db`) and private resume directory (`uploads/`) are created automatically. Both are excluded from Git.
-
-## Features
-
+This version keeps the core project features:
 - Student and employer registration/login
-- Admin overview and job moderation
-- Student profiles and comma-separated skill matching
-- Job posting, searching, filtering, and applications
-- Employer application review and status updates
-- PDF resume uploads (2 MB maximum) with applicant-only employer access
-- In-app notifications and interview scheduling
+- Student profile and skills
+- Employer job posting and deletion
+- Job search and job-type filtering
+- Basic skills-based match percentage
+- Student job applications
+- Employer application status updates
 
-## Development checks
+Removed from this simplified edition: PDF resume upload, interview scheduling, notifications, and admin dashboard.
 
-Run JavaScript syntax checks with:
+## Important
+This is a Cloudflare Workers adaptation. It is not deployed until you create a D1 database, replace the placeholder database ID in `wrangler.jsonc`, initialize the schema, and deploy. Do not click Deploy in the Cloudflare dashboard using the old configuration.
 
-```powershell
-npm run check
+## 1. Requirements
+- Node.js 20 or newer
+- A Cloudflare account
+
+## 2. Install dependencies
+```bash
+npm install
 ```
 
-## Important limitations
+## 3. Create the D1 database
+```bash
+npx wrangler d1 create studentmatch-db
+```
+Copy the `database_id` from the command output into `wrangler.jsonc`, replacing:
+`REPLACE_WITH_YOUR_D1_DATABASE_ID`
 
-This remains a classroom/demo application, not a production-ready hiring platform. The default `express-session` MemoryStore is suitable only for local development and is not designed for production. A deployment should add a persistent session store, CSRF protection, login rate limiting, email verification, employer verification, malware scanning and deeper PDF validation, database backups, HTTPS, and operational monitoring. Employer accounts can currently self-register.
+Keep the binding name as `DB` and database name as `studentmatch-db`.
 
-The resume check verifies the PDF signature, not whether the document is safe or well-formed. Do not upload sensitive real-world resumes to an untrusted deployment.
+## 4. Create the database tables
+For local testing:
+```bash
+npm run db:local
+```
+For the live Cloudflare database:
+```bash
+npm run db:remote
+```
+
+## 5. Add a session signing secret
+Create a `.dev.vars` file for local development:
+```text
+SESSION_SECRET="replace-this-with-a-long-random-secret"
+```
+Do not commit `.dev.vars` to GitHub. In Cloudflare Dashboard, open the Worker > Settings > Variables and Secrets, add `SESSION_SECRET` as a secret, and use a long random value.
+
+## 6. Test locally
+```bash
+npm run dev
+```
+Open the local URL Wrangler prints.
+
+## 7. Deploy
+```bash
+npm run deploy
+```
+Cloudflare will provide a free `*.workers.dev` address once the Worker is deployed and the account subdomain is enabled.
+
+## GitHub / Cloudflare dashboard
+Commit and push these updated files to the existing GitHub repository. In Cloudflare Workers Builds, configure the repository root as `/`, build command as `npm install`, and deploy command as `npm run deploy`. Make sure the D1 database exists and `wrangler.jsonc` contains its real ID before the first deployment.
+
+## Security notes
+- Passwords are stored as PBKDF2-SHA-256 hashes, not plain text.
+- Session IDs are signed and stored in D1; the browser cookie is HttpOnly, Secure, and SameSite=Lax.
+- Use HTTPS (the `workers.dev` domain provides HTTPS).
+- This is a student project starter, not a substitute for a professional security review before handling real personal data.
