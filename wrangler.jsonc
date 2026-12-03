@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "studentmatch-db",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+      "database_id": "f7f162c2-cfd7-4fe3-866b-3efebf66c9fa"
     }
   ],
   "vars": {}
