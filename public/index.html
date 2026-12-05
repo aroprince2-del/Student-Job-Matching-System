@@ -17,9 +17,9 @@
       <h1>🎓 StudentMatch</h1>
 
       <nav class="main-nav">
-        <a href="#dashboard">Home</a>
-        <a href="#availableJobs">Jobs</a>
-        <a href="#profilePanel">Profile</a>
+        <a href="#dashboard" data-section="dashboard">Home</a>
+        <a href="#availableJobs" data-section="availableJobs">Jobs</a>
+        <a href="#profilePanel" data-section="profilePanel">Profile</a>
         <span id="identity"></span>
         <button id="logout" type="button" hidden>Logout</button>
       </nav>
@@ -28,7 +28,6 @@
 
   <main>
 
-    <!-- LOGIN AND REGISTER -->
     <section id="auth" class="auth-card">
       <h2>Welcome to StudentMatch</h2>
       <p>Discover opportunities. Build your future.</p>
@@ -63,7 +62,6 @@
       </form>
     </section>
 
-    <!-- DASHBOARD -->
     <section id="dashboard" hidden>
 
       <div class="welcome-banner">
@@ -73,9 +71,7 @@
 
       <div class="dashboard-layout">
 
-        <!-- LEFT SIDEBAR -->
         <aside class="left-sidebar">
-
           <article class="profile-card" id="profilePanel">
             <div class="profile-cover"></div>
             <div class="profile-content">
@@ -97,10 +93,8 @@
               </form>
             </div>
           </article>
-
         </aside>
 
-        <!-- CENTER CONTENT -->
         <div class="main-feed">
 
           <article id="postPanel" hidden>
@@ -161,9 +155,7 @@
 
         </div>
 
-        <!-- RIGHT SIDEBAR -->
         <aside class="right-sidebar">
-
           <article class="info-card">
             <h3>About StudentMatch</h3>
             <p>StudentMatch helps students discover job opportunities based on their skills and helps employers find potential student applicants.</p>
@@ -187,7 +179,6 @@
             <div class="tag">Full-time</div>
             <div class="tag">Freelance</div>
           </article>
-
         </aside>
 
       </div>
@@ -200,6 +191,32 @@
   <footer>
     <p>© 2026 StudentMatch. Connecting students with opportunities.</p>
   </footer>
+
+  <!-- NAVIGATION -->
+  <script>
+    document.querySelectorAll(".main-nav a[data-section]").forEach(link => {
+      link.addEventListener("click", function(event) {
+        event.preventDefault();
+
+        const sectionId = this.dataset.section;
+        const dashboard = document.getElementById("dashboard");
+        const auth = document.getElementById("auth");
+        const target = document.getElementById(sectionId);
+
+        if (dashboard.hidden) {
+          auth.scrollIntoView({ behavior: "smooth" });
+          return;
+        }
+
+        if (target) {
+          target.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+          });
+        }
+      });
+    });
+  </script>
 
 </body>
 </html>
