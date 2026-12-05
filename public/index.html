@@ -12,14 +12,12 @@
 </head>
 <body>
 
+  <!-- HEADER -->
   <header class="topbar">
     <div class="topbar-inner">
       <h1>🎓 StudentMatch</h1>
 
       <nav class="main-nav">
-        <a href="#dashboard" data-section="dashboard">Home</a>
-        <a href="#availableJobs" data-section="availableJobs">Jobs</a>
-        <a href="#profilePanel" data-section="profilePanel">Profile</a>
         <span id="identity"></span>
         <button id="logout" type="button" hidden>Logout</button>
       </nav>
@@ -28,6 +26,7 @@
 
   <main>
 
+    <!-- LOGIN AND REGISTER -->
     <section id="auth" class="auth-card">
       <h2>Welcome to StudentMatch</h2>
       <p>Discover opportunities. Build your future.</p>
@@ -40,7 +39,13 @@
       <form id="authForm">
         <div id="registration" hidden>
           <label for="registerName">Full name</label>
-          <input id="registerName" name="name" placeholder="Your full name" maxlength="100" autocomplete="name">
+          <input
+            id="registerName"
+            name="name"
+            placeholder="Your full name"
+            maxlength="100"
+            autocomplete="name"
+          >
 
           <label for="registerRole">Account type</label>
           <select id="registerRole" name="role">
@@ -48,22 +53,41 @@
             <option value="employer">Employer</option>
           </select>
 
-          <label for="registerExtra">Skills (students) or company name (employers)</label>
+          <label for="registerExtra">
+            Skills (students) or company name (employers)
+          </label>
           <input id="registerExtra" name="extra" maxlength="500">
         </div>
 
         <label for="authEmail">Email</label>
-        <input id="authEmail" name="email" type="email" required maxlength="150" autocomplete="email">
+        <input
+          id="authEmail"
+          name="email"
+          type="email"
+          required
+          maxlength="150"
+          autocomplete="email"
+        >
 
         <label for="authPassword">Password</label>
-        <input id="authPassword" name="password" type="password" minlength="8" maxlength="200" required autocomplete="current-password">
+        <input
+          id="authPassword"
+          name="password"
+          type="password"
+          minlength="8"
+          maxlength="200"
+          required
+          autocomplete="current-password"
+        >
 
         <button type="submit" id="submitAuth">Login</button>
       </form>
     </section>
 
+    <!-- DASHBOARD -->
     <section id="dashboard" hidden>
 
+      <!-- WELCOME -->
       <div class="welcome-banner">
         <h2 id="greeting"></h2>
         <p>Find opportunities that match your skills and goals.</p>
@@ -71,48 +95,93 @@
 
       <div class="dashboard-layout">
 
+        <!-- LEFT SIDEBAR: PROFILE -->
         <aside class="left-sidebar">
+
           <article class="profile-card" id="profilePanel">
             <div class="profile-cover"></div>
+
             <div class="profile-content">
               <div class="avatar">👤</div>
+
               <h3>My Profile</h3>
-              <p class="muted">Manage your professional information.</p>
+              <p class="muted">
+                Manage your professional information.
+              </p>
 
               <form id="profileForm">
+
                 <label for="profileName">Name</label>
-                <input id="profileName" name="name" required maxlength="100">
+                <input
+                  id="profileName"
+                  name="name"
+                  required
+                  maxlength="100"
+                >
 
                 <label for="profileSkills">Skills</label>
-                <input id="profileSkills" name="skills" maxlength="500">
+                <input
+                  id="profileSkills"
+                  name="skills"
+                  maxlength="500"
+                >
 
                 <label for="profileCompany">Company</label>
-                <input id="profileCompany" name="company" maxlength="100">
+                <input
+                  id="profileCompany"
+                  name="company"
+                  maxlength="100"
+                >
 
                 <button type="submit">Save Profile</button>
+
               </form>
             </div>
           </article>
+
         </aside>
 
+        <!-- CENTER CONTENT -->
         <div class="main-feed">
 
+          <!-- EMPLOYER JOB POSTING -->
           <article id="postPanel" hidden>
             <h3>Post a Job</h3>
-            <p class="muted">Share an opportunity with students.</p>
+            <p class="muted">
+              Share an opportunity with students.
+            </p>
 
             <form id="jobForm">
+
               <label for="jobTitle">Job title</label>
-              <input id="jobTitle" name="title" required maxlength="120">
+              <input
+                id="jobTitle"
+                name="title"
+                required
+                maxlength="120"
+              >
 
               <label for="jobDescription">Description</label>
-              <textarea id="jobDescription" name="description" required maxlength="2000"></textarea>
+              <textarea
+                id="jobDescription"
+                name="description"
+                required
+                maxlength="2000"
+              ></textarea>
 
               <label for="jobSkills">Required skills</label>
-              <input id="jobSkills" name="skills" maxlength="500">
+              <input
+                id="jobSkills"
+                name="skills"
+                maxlength="500"
+              >
 
               <label for="jobLocation">Location</label>
-              <input id="jobLocation" name="location" maxlength="120">
+              <input
+                id="jobLocation"
+                name="location"
+                maxlength="120"
+              >
 
               <label for="jobType">Job type</label>
               <select id="jobType" name="type">
@@ -123,18 +192,33 @@
               </select>
 
               <button type="submit">Publish Job</button>
+
             </form>
           </article>
 
+          <!-- AVAILABLE JOBS -->
           <article id="availableJobs">
+
             <h3>Find Your Next Opportunity</h3>
-            <p class="muted">Explore jobs that match your skills.</p>
+            <p class="muted">
+              Explore jobs that match your skills.
+            </p>
 
             <div class="filters">
-              <label class="visually-hidden" for="jobSearch">Search jobs</label>
-              <input id="jobSearch" placeholder="Search jobs, skills or location">
 
-              <label class="visually-hidden" for="jobTypeFilter">Filter job type</label>
+              <label class="visually-hidden" for="jobSearch">
+                Search jobs
+              </label>
+
+              <input
+                id="jobSearch"
+                placeholder="Search jobs, skills or location"
+              >
+
+              <label class="visually-hidden" for="jobTypeFilter">
+                Filter job type
+              </label>
+
               <select id="jobTypeFilter">
                 <option value="">All job types</option>
                 <option>Part-time</option>
@@ -142,23 +226,37 @@
                 <option>Full-time</option>
                 <option>Freelance</option>
               </select>
+
             </div>
 
             <div id="jobs" class="cards"></div>
+
           </article>
 
+          <!-- APPLICATIONS -->
           <article class="applications-panel">
+
             <h3 id="applicationHeading">Applications</h3>
-            <p class="muted">Track your application activity.</p>
+            <p class="muted">
+              Track your application activity.
+            </p>
+
             <div id="applications" class="cards"></div>
+
           </article>
 
         </div>
 
+        <!-- RIGHT SIDEBAR -->
         <aside class="right-sidebar">
+
           <article class="info-card">
             <h3>About StudentMatch</h3>
-            <p>StudentMatch helps students discover job opportunities based on their skills and helps employers find potential student applicants.</p>
+            <p>
+              StudentMatch helps students discover job opportunities
+              based on their skills and helps employers find potential
+              student applicants.
+            </p>
           </article>
 
           <article class="info-card">
@@ -179,44 +277,23 @@
             <div class="tag">Full-time</div>
             <div class="tag">Freelance</div>
           </article>
+
         </aside>
 
       </div>
     </section>
 
+    <!-- NOTIFICATIONS -->
     <p id="notice" role="status" aria-live="polite"></p>
 
   </main>
 
+  <!-- FOOTER -->
   <footer>
-    <p>© 2026 StudentMatch. Connecting students with opportunities.</p>
+    <p>
+      © 2026 StudentMatch. Connecting students with opportunities.
+    </p>
   </footer>
-
-  <!-- NAVIGATION -->
-  <script>
-    document.querySelectorAll(".main-nav a[data-section]").forEach(link => {
-      link.addEventListener("click", function(event) {
-        event.preventDefault();
-
-        const sectionId = this.dataset.section;
-        const dashboard = document.getElementById("dashboard");
-        const auth = document.getElementById("auth");
-        const target = document.getElementById(sectionId);
-
-        if (dashboard.hidden) {
-          auth.scrollIntoView({ behavior: "smooth" });
-          return;
-        }
-
-        if (target) {
-          target.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-          });
-        }
-      });
-    });
-  </script>
 
 </body>
 </html>
